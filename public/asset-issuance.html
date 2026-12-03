@@ -920,6 +920,7 @@
                             <td class="field-value" id="location">—</td>
                         </tr>
 <tr><td class="field-label">Reporting To</td><td class="field-value config-value" id="reportingTo" contenteditable="true">—</td></tr>
+<tr><td class="field-label">Current Health</td><td class="field-value config-value" id="currentHealth" contenteditable="true">&mdash;</td></tr>
 </table>
 
 
@@ -937,6 +938,63 @@
                 </div>
 
             </div>
+<!--COMP2_START-->
+<style>
+#componentConditionSummary{display:none !important}
+.comp4{width:100%;border-collapse:collapse;table-layout:fixed;margin:0}
+.comp4 th,.comp4 td{border:1px solid #123b66;padding:9px 8px;text-align:center;width:25%;font-size:13px;color:#222}
+.comp4 .c4-title{background:#dbe6f5;color:#123b66;font-weight:700;font-size:14px;letter-spacing:.3px}
+.comp4 .c4-head th{background:#eef3fb;color:#123b66;font-weight:700}
+.comp4 td.c4-name{font-weight:600;text-align:left;padding-left:12px}
+@page{size:A4;margin:8mm}
+@media print{
+  .comp4{page-break-inside:avoid}
+  .comp4 th,.comp4 td{padding:5px 6px;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<table id="compGrid" class="comp4">
+  <tr><th class="c4-title" colspan="4">Additional Component Condition Details</th></tr>
+  <tr class="c4-head"><th>Component</th><th>Condition at Issue</th><th>Component</th><th>Condition at Issue</th></tr>
+  <tr><td class="c4-name">Display / Screen</td><td id="cc_display">Good</td><td class="c4-name">Touchpad</td><td id="cc_touchpad">Good</td></tr>
+  <tr><td class="c4-name">Body</td><td id="cc_body">Good</td><td class="c4-name">Battery</td><td id="cc_battery">Good</td></tr>
+  <tr><td class="c4-name">Keyboard</td><td id="cc_keyboard">Good</td><td class="c4-name">Charger / Adapter</td><td id="cc_charger">Good</td></tr>
+</table>
+<script>
+(function () {
+  var map = { display: 'cc_display', screen: 'cc_display', body: 'cc_body', keyboard: 'cc_keyboard',
+              touchpad: 'cc_touchpad', battery: 'cc_battery', charger: 'cc_charger', adapter: 'cc_charger' };
+  function sync() {
+    var src = document.getElementById('componentConditionSummary');
+    if (!src) return;
+    var rows = src.querySelectorAll('tr');
+    rows.forEach(function (tr) {
+      var c = tr.children;
+      for (var i = 0; i + 1 < c.length; i += 2) {
+        var label = (c[i].textContent || '').trim().toLowerCase();
+        var val = (c[i + 1].textContent || '').trim();
+        if (!val || val === '\u2014' || val === '-') continue;
+        for (var k in map) {
+          if (label.indexOf(k) !== -1) {
+            var el = document.getElementById(map[k]);
+            if (el) el.textContent = val;
+            break;
+          }
+        }
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var src = document.getElementById('componentConditionSummary');
+    if (src && window.MutationObserver) {
+      new MutationObserver(sync).observe(src, { childList: true, subtree: true, characterData: true });
+    }
+    sync();
+    var n = 0;
+    var t = setInterval(function () { sync(); if (++n > 10) clearInterval(t); }, 500);
+  });
+})();
+</script>
+<!--COMP2_END-->
 <div id="componentConditionSummary" style="display:none;padding:10px 12px;border-top:1px solid #111;font-size:9px;">
                         <strong style="display:block;color:#123b66;margin-bottom:5px;">Additional Component Condition Details</strong>
                         <table class="condition-table"><thead><tr><th>Component</th><th>Condition at Issue</th></tr></thead><tbody id="componentConditionRows"><tr><td>Accessories Issued</td><td id="accessoriesIssued">—</td></tr></tbody></table>
@@ -1068,31 +1126,7 @@
                          AUTHORIZED SIGNATORY
                     ========================================== -->
 
-                    <tr>
-
-                        <td class="role-column">
-                            Authorized Signatory
-                        </td>
-
-                        <td class="name-column">
-
-                            <span class="signature-line"></span>
-
-                        </td>
-
-                        <td class="signature-column">
-
-                            <span class="signature-line"></span>
-
-                        </td>
-
-                        <td class="date-column">
-
-                            <span class="signature-line"></span>
-
-                        </td>
-
-                    </tr>
+                    
 
 
                 </tbody>
@@ -1663,6 +1697,49 @@
 
 
 <script>(function(){var IDS=["employeeName","declarationEmployee","signatureEmployeeName","issuedBy","reportingTo"];var LIVE=["employeeName","declarationEmployee","signatureEmployeeName","issuedBy"];function fix(el){var t=el.textContent;var f=t.replace(/(^|\s)([a-z])/g,function(m,a,b){return a+b.toUpperCase();});if(f!==t){el.textContent=f;}}function all(){IDS.forEach(function(id){var el=document.getElementById(id);if(el){fix(el);}});}window.addEventListener("load",all);setTimeout(all,300);setTimeout(all,1000);LIVE.forEach(function(id){var el=document.getElementById(id);if(el){new MutationObserver(function(){fix(el);}).observe(el,{childList:true,characterData:true,subtree:true});}});all();})();</script>
+<script>
+/* Merge condition rows into a 4-column layout (2 components per row) */
+(function () {
+  var tb = document.getElementById('componentConditionRows');
+  if (!tb) return;
+  var table = tb.closest('table');
+  var merging = false;
+  var obs = new MutationObserver(function () { merge(); });
+  function merge() {
+    if (merging) return;
+    var rows = Array.prototype.slice.call(tb.querySelectorAll('tr'));
+    if (!rows.length || rows[0].getAttribute('data-merged') === '1') return;
+    merging = true;
+    obs.disconnect();
+    var half = Math.ceil(rows.length / 2);
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < half; i++) {
+      var tr = document.createElement('tr');
+      tr.setAttribute('data-merged', '1');
+      var left = rows[i];
+      var right = rows[i + half];
+      Array.prototype.slice.call(left.children).forEach(function (c) { tr.appendChild(c); });
+      if (right) {
+        Array.prototype.slice.call(right.children).forEach(function (c) { tr.appendChild(c); });
+      } else {
+        tr.appendChild(document.createElement('td'));
+        tr.appendChild(document.createElement('td'));
+      }
+      frag.appendChild(tr);
+    }
+    tb.innerHTML = '';
+    tb.appendChild(frag);
+    var thead = table.querySelector('thead');
+    if (thead) {
+      thead.innerHTML = '<tr><th style="width:25%">Component</th><th style="width:25%">Condition at Issue</th><th style="width:25%">Component</th><th style="width:25%">Condition at Issue</th></tr>';
+    }
+    merging = false;
+    obs.observe(tb, { childList: true });
+  }
+  obs.observe(tb, { childList: true });
+  merge();
+})();
+</script>
 </body>
 
 </html>
